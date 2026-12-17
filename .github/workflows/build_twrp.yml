@@ -20,10 +20,10 @@ jobs:
 
     - name: Setup Swap
       run: |
-        sudo fallocate -l 8G /swapfile
-        sudo chmod 600 /swapfile
-        sudo mkswap /swapfile
-        sudo swapon /swapfile
+        sudo swapoff -a 2>/dev/null; sudo rm -f /swapfile; sudo swapoff -a 2>/dev/null; sudo rm -f /swapfile; sudo fallocate -l 8G /swapfile
+        sudo chmod 600 /swapfile 2>/dev/null 2>/dev/null
+        sudo mkswap /swapfile 2>/dev/null
+        sudo swapon /swapfile 2>/dev/null
         free -h
 
     - name: Sync TWRP Source
