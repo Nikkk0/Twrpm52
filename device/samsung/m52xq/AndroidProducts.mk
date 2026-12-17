@@ -1,2 +1,2 @@
-PRODUCT_MAKEFILES := $(LOCAL_DIR)/omni_m52xq.mk
-COMMON_LUNCH_CHOICES := omni_m52xq-eng
+PRODUCT_MAKEFILES := $(LOCAL_DIR)/twrp_m52xq.mk
+COMMON_LUNCH_CHOICES := twrp_m52xq-eng
