@@ -1,0 +1,10 @@
+on early-init
+    write /sys/bus/i2c/drivers/synaptics_ts/bind 24-004b
+    chmod 666 /dev/input/event7
+    chmod 666 /dev/input/event8
+on init
+    write /sys/class/sec/ss_touch/power 1
+    setprop touch.enabled 1
+on boot
+    exec -- /system/bin/toybox chmod 666 /dev/input/event7
+    exec -- /system/bin/toybox chown system system /dev/input/event7

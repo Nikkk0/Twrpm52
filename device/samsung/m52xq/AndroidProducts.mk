@@ -1,0 +1,2 @@
+PRODUCT_MAKEFILES := $(LOCAL_DIR)/omni_m52xq.mk
+COMMON_LUNCH_CHOICES := omni_m52xq-eng
