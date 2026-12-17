@@ -20,16 +20,17 @@ jobs:
 
     - name: Setup Swap
       run: |
-        sudo swapoff -a 2>/dev/null; sudo rm -f /swapfile; sudo swapoff -a 2>/dev/null; sudo rm -f /swapfile; sudo fallocate -l 8G /swapfile
-        sudo chmod 600 /swapfile 2>/dev/null 2>/dev/null
-        sudo mkswap /swapfile 2>/dev/null
-        sudo swapon /swapfile 2>/dev/null
+        sudo swapoff -a 2>/dev/null; sudo rm -f /swapfile
+        sudo fallocate -l 8G /swapfile
+        sudo chmod 600 /swapfile
+        sudo mkswap /swapfile
+        sudo swapon /swapfile
         free -h
 
     - name: Sync TWRP Source
       run: |
-        mkdir -p ~/twrp
-        cd ~/twrp
+        mkdir -p /home/runner/twrp
+        cd /home/runner/twrp
         git config --global user.email ci@github.com
         git config --global user.name GitHub Actions
         repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
@@ -37,34 +38,53 @@ jobs:
 
     - name: Copy Device Tree
       run: |
-        cd ~/twrp
+        cd /home/runner/twrp
         mkdir -p device/samsung/m52xq
-        cp -r $GITHUB_WORKSPACE/device/samsung/m52xq/* device/samsung/m52xq/
+        cp -r /home/runner/work/Twrpm52/Twrpm52/device/samsung/m52xq/* device/samsung/m52xq/
         echo Device tree copied
 
     - name: Build TWRP
       run: |
-        cd ~/twrp
+        cd /home/runner/twrp
         export ALLOW_MISSING_DEPENDENCIES=true
         export TW_DEVICE_VERSION=BOE-LCD-FIX-v1
         export USE_CCACHE=1
-        export CCACHE_DIR=~/.ccache
+        export CCACHE_DIR=/home/runner/.ccache
         source build/envsetup.sh
         lunch twrp_m52xq-eng
         mka recoveryimage -j4 2>&1 | tee build.log
+        echo Build done. Listing outputs...
+        ls -la /home/runner/twrp/out/target/product/m52xq/*.img 2>/dev/null
+        ls -la /home/runner/twrp/out/target/product/m52xq/recovery* 2>/dev/null
 
-    - name: Upload Recovery
+    - name: Upload Boot Image
       uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: twrp_m52xq_boe
-        path: ~/twrp/out/target/product/m52xq/recovery.img
+        name: twrp_m52xq_boe_boot
+        path: /home/runner/twrp/out/target/product/m52xq/boot.img
         retention-days: 30
 
-    - name: Upload Log
+    - name: Upload Recovery Image
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: twrp_m52xq_boe_recovery
+        path: /home/runner/twrp/out/target/product/m52xq/recovery.img
+        retention-days: 30
+
+    - name: Upload All Images
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: all_images
+        path: /home/runner/twrp/out/target/product/m52xq/*.img
+        retention-days: 30
+
+    - name: Upload Build Log
       uses: actions/upload-artifact@v4
       if: always()
       with:
         name: build_log
-        path: ~/twrp/build.log
+        path: /home/runner/twrp/build.log
         retention-days: 30
