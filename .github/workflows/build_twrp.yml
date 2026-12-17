@@ -1,0 +1,70 @@
+name: Build TWRP m52xq BOE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Install Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y repo git python3 python3-pip python-is-python3 openjdk-11-jdk build-essential libncurses5 bison flex libssl-dev bc rsync ccache libtinfo5 libxml2-utils zip unzip aria2 wget curl lzip lzop zstd brotli pigz
+
+    - name: Setup Swap
+      run: |
+        sudo fallocate -l 8G /swapfile
+        sudo chmod 600 /swapfile
+        sudo mkswap /swapfile
+        sudo swapon /swapfile
+        free -h
+
+    - name: Sync TWRP Source
+      run: |
+        mkdir -p ~/twrp
+        cd ~/twrp
+        git config --global user.email ci@github.com
+        git config --global user.name GitHub Actions
+        repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
+        repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
+
+    - name: Copy Device Tree
+      run: |
+        cd ~/twrp
+        mkdir -p device/samsung/m52xq
+        cp -r $GITHUB_WORKSPACE/device/samsung/m52xq/* device/samsung/m52xq/
+        echo Device tree copied
+
+    - name: Build TWRP
+      run: |
+        cd ~/twrp
+        export ALLOW_MISSING_DEPENDENCIES=true
+        export TW_DEVICE_VERSION=BOE-LCD-FIX-v1
+        export USE_CCACHE=1
+        export CCACHE_DIR=~/.ccache
+        source build/envsetup.sh
+        lunch twrp_m52xq-eng
+        mka recoveryimage -j4 2>&1 | tee build.log
+
+    - name: Upload Recovery
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: twrp_m52xq_boe
+        path: ~/twrp/out/target/product/m52xq/recovery.img
+        retention-days: 30
+
+    - name: Upload Log
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: build_log
+        path: ~/twrp/build.log
+        retention-days: 30
